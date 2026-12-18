@@ -1,0 +1,2 @@
+export default function Loading() { return <section aria-label="Loading jobs" className="mx-auto max-w-7xl"><div className="mb-8 border-b border-border pb-8"><div className="h-4 w-40 animate-pulse rounded bg-surface-muted" /><div className="mt-4 h-10 w-48 animate-pulse rounded bg-surface-muted" /></div><div className="h-20 animate-pulse rounded-lg border border-border bg-surface" /><div className="mt-6 h-80 animate-pulse rounded-lg border border-border bg-surface" /></section>; }
+

@@ -7,16 +7,22 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:canonicalization": "node --conditions=react-server --test --test-isolation=none tests/integration-sync-canonicalization.test.mjs",
+    "test:integration-sync": "node --conditions=react-server --test --test-isolation=none tests/integration-sync-*.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.2",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
+    "canonicalize": "5.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.88.0",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {

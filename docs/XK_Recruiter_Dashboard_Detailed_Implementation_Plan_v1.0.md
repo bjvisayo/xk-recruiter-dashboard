@@ -335,6 +335,38 @@ add a public "become admin" route or trust a client-supplied role.
 **Checkpoint 2:** User reviews the schema and role tests. Do not proceed
 to candidate workflows until access control is proven.
 
+### Migration sequence continuity
+
+The database implementation sequence remains:
+
+- **Migration 0007 — history and audit:** preserve immutable history,
+  migration-0007 actor types (`user` and `system`), and the approved audit
+  action boundary.
+- **Migration 0008 — processing jobs:** provide the assessment processing
+  queue, claim-token and lease fencing, and expired processing-job recovery.
+  `processing_jobs` is not reused for integration synchronization.
+- **Migration 0009 — integration synchronization:** implement only after the
+  approved design and preflight prerequisites are resolved. The active design
+  reference is `XK_Recruiter_Dashboard_Migration_0009_Schema_Design_v1.3.md`,
+  with v1.2 retained and incorporated by reference. Supabase remains the
+  source of truth; integration destinations, sync tasks, immutable attempt
+  history, and reconciliation history remain within the approved four-table
+  boundary. Attempt-history insertion plus task transition, and
+  reconciliation-history insertion plus task transition, must each be atomic.
+  Normal worker mutations require an unexpired lease and matching claim token;
+  expired-lease recovery uses a separate trusted authorization boundary and is
+  not exposed through the ordinary n8n worker endpoint.
+- **Migration 0010 — email tasks:** add the approved durable email-task model
+  without weakening communication approval, idempotency, or worker fencing.
+- **Migration 0011 — indexes and validation:** add the approved supporting
+  indexes and validation constraints after the preceding table and state
+  contracts are fixed.
+- **Migration 0012 — authentication profiles:** add the approved profile and
+  authentication completion work without replacing the migration-0007 actor
+  model or trusting browser-supplied Admin identity.
+
+No migration in this sequence is marked complete by this planning update.
+
 ------------------------------------------------------------------------
 
 ## Phase 3 --- Jobs and configurable application forms
@@ -636,12 +668,25 @@ Implement:
 ### Task 6.3 --- Implement asynchronous Google Sheets sync
 
 -   Supabase remains the source of truth.
+-   Use the approved references: Migration 0009 Schema Design v1.3,
+    n8n Integration Contract v1.7.8, and the Migration 0009 Preflight Report.
+-   Resolve the documented Migration 0009 implementation dependencies before
+    writing SQL, including destination/snapshot identity, canonical payload
+    and idempotency encoding, provider evidence guarantees, durable provider
+    operation references, trusted RPC ownership/grants, recovery invocation,
+    and retention/redaction rules. Do not silently decide unresolved items.
 -   Sync corresponding records to the existing Talent Pool and Human
     Review sheets according to the audited mapping.
 -   Preserve the existing routing meaning: Shortlist/Maybe to Talent
     Pool; Review for rejection/manual review to Human Review, subject to
     validation of the current workflow.
 -   Use durable sync tasks, idempotency, retry, and sync status.
+-   Keep `current_attempt_outcome` as the approved task projection field.
+-   Preserve atomic attempt-history/task transitions and atomic
+    reconciliation-history/task transitions.
+-   Keep privileged table and RPC access server-side; n8n must not receive the
+    Supabase service-role key, and browser clients receive no privileged table
+    or RPC access.
 -   A Sheets outage must never prevent saving an application or
     assessment.
 -   Do not sync CV contents or files.
@@ -1131,12 +1176,18 @@ adding advanced features.
 
 ## 11. Immediate next action
 
-**Start with Task 0.1 --- Repository Audit.**
+**Next outstanding implementation task: resolve the approved Migration 0009
+pre-implementation dependencies and prepare the migration-0009 implementation
+review package.** This is documentation/design preparation only; it does not
+authorize SQL creation or execution.
 
-Do not ask Codex to build anything yet. Give it the three approved
-planning documents and this implementation plan, then ask it to inspect
-the current repository without modifying files.
+The package must verify the active references below against the repository and
+record unresolved decisions without silently deciding them:
 
-Once the audit is reviewed, move to Task 0.2 and document the existing
-n8n workflow contract. This prevents us from designing an integration
-that does not match the workflow that already works.
+- Migration 0009 Schema Design v1.3;
+- n8n Integration Contract v1.7.8;
+- Migration 0009 Preflight Report;
+- migrations 0001–0008.
+
+Do not create Migration 0009 SQL or connect to Supabase until the user
+approves the implementation package and all required dependencies are closed.
