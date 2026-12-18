@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test:phase-b-assignment": "node --conditions=react-server --test --test-isolation=none tests/phase-b-assignment-contract.test.mjs",
     "test:canonicalization": "node --conditions=react-server --test --test-isolation=none tests/integration-sync-canonicalization.test.mjs",
     "test:integration-sync": "node --conditions=react-server --test --test-isolation=none tests/integration-sync-*.test.mjs"
   },

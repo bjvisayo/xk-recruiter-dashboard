@@ -24,7 +24,7 @@ export type NavigationItem = {
 export const navigationItems: NavigationItem[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard, href: "/dashboard", available: true },
   { id: "jobs", label: "Jobs", icon: BriefcaseBusiness, href: "/dashboard/jobs", available: true },
-  { id: "applications", label: "Applications", icon: ClipboardList, available: false },
+  { id: "applications", label: "Applications", icon: ClipboardList, href: "/dashboard/applications", available: true },
   { id: "candidates", label: "Candidates / Talent Pool", icon: UsersRound, available: false },
   { id: "interviews", label: "Interviews", icon: CalendarDays, available: false },
   { id: "reports", label: "Reports", icon: BarChart3, available: false },
