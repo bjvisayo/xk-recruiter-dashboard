@@ -39,17 +39,27 @@ test("active recruiter selector uses the admin-only recruiter RPC and validated 
 test("detail UI limits controls to administrators and supports assignment states", () => {
   assert.match(page, /profile\.role === "admin" \? await listActiveRecruiters\(\) : null/);
   assert.match(page, /recruiters && <ApplicationAssignmentAction/);
-  assert.match(control, /useActionState\(assignApplication/);
+  assert.match(control, /const submitAssignment = async/);
+  assert.match(control, /await assignApplication\(previousState, formData\)/);
+  assert.match(control, /useActionState\(submitAssignment, initialState\)/);
   assert.match(control, /disabled=\{pending\}/);
   assert.match(control, /Unassigned/);
+  assert.match(control, /useState\(assignedRecruiterId \?\? ""\)/);
+  assert.match(control, /value=\{selectedRecruiterId\}/);
+  assert.match(control, /onChange=\{\(event\) => setSelectedRecruiterId\(event\.target\.value\)\}/);
+  assert.match(control, /setSelectedRecruiterId\(assignedRecruiterId \?\? ""\)/);
   assert.match(control, /router\.refresh\(\)/);
 });
 
 test("assignment history uses the existing detail response", () => {
   assert.match(page, /assignments=\{application\.assignment_history\}/);
-  assert.match(history, /item\.previous_recruiter_id/);
-  assert.match(history, /item\.new_recruiter_id/);
-  assert.match(history, /item\.changed_by/);
+  assert.match(history, /item\.previous_recruiter/);
+  assert.match(history, /item\.new_recruiter/);
+  assert.match(history, /item\.changed_by_profile/);
   assert.match(history, /item\.reason/);
   assert.match(history, /item\.created_at/);
+  assert.match(history, /value\.full_name/);
+  assert.match(history, /value\.email/);
+  assert.match(history, /Unassigned/);
+  assert.doesNotMatch(history, /identity\(item\.previous_recruiter_id\)/);
 });

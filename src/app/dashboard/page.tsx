@@ -1,3 +1,5 @@
+export const instant = false;
+
 import { requireActiveProfile } from "@/lib/auth/server";
 
 import { AppShell } from "@/components/shell/app-shell";

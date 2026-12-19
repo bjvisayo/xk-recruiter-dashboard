@@ -11,9 +11,16 @@ export type ApplicationStatusActionState = {
   message: string | null;
 };
 
+export type AssessmentOverrideActionState = {
+  ok: boolean;
+  message: string | null;
+};
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_REASON_LENGTH = 1000;
 const requiredReasonStatuses: readonly ApplicationStatus[] = ["rejected", "withdrawn", "on_hold"];
+const assessmentOverrideDecisions = ["shortlist", "maybe", "review_for_rejection"] as const;
+type AssessmentOverrideDecision = (typeof assessmentOverrideDecisions)[number];
 
 function textField(formData: FormData, name: string, maxLength: number): string {
   const value = formData.get(name);
@@ -22,6 +29,10 @@ function textField(formData: FormData, name: string, maxLength: number): string 
 
 function isApplicationStatus(value: string): value is ApplicationStatus {
   return applicationStatuses.includes(value as ApplicationStatus);
+}
+
+function isAssessmentOverrideDecision(value: string): value is AssessmentOverrideDecision {
+  return assessmentOverrideDecisions.includes(value as AssessmentOverrideDecision);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -36,6 +47,15 @@ function validateRpcResult(value: unknown, applicationId: string, targetStatus: 
   if (result.history_id !== null && typeof result.history_id !== "string") throw new Error("Invalid status response");
   if (result.activity_log_id !== null && typeof result.activity_log_id !== "string") throw new Error("Invalid status response");
   return result.changed;
+}
+
+function validateAssessmentOverrideResponse(value: unknown, assessmentId: string, decision: AssessmentOverrideDecision, reason: string, actorId: string) {
+  if (!isRecord(value) || Array.isArray(value)) throw new Error("Invalid assessment override response");
+  const result = value;
+  if (!UUID_PATTERN.test(assessmentId) || result.id === undefined || typeof result.id !== "string" || !UUID_PATTERN.test(result.id)) throw new Error("Invalid assessment override response");
+  if (result.assessment_id !== assessmentId || typeof result.application_id !== "string" || !UUID_PATTERN.test(result.application_id)) throw new Error("Invalid assessment override response");
+  if (result.decision !== decision || result.reason !== reason || result.decided_by !== actorId || typeof result.created_at !== "string" || !Number.isFinite(Date.parse(result.created_at))) throw new Error("Invalid assessment override response");
+  return { applicationId: result.application_id };
 }
 
 export async function changeApplicationStatus(
@@ -70,5 +90,34 @@ export async function changeApplicationStatus(
     return { ok: true, message: changed ? "Application status updated." : "The application already had that status." };
   } catch {
     return { ok: false, message: "We could not update the application status." };
+  }
+}
+
+export async function createAssessmentOverride(
+  _previousState: AssessmentOverrideActionState,
+  formData: FormData,
+): Promise<AssessmentOverrideActionState> {
+  const { profile } = await requireActiveProfile();
+  const assessmentId = textField(formData, "assessmentId", 100);
+  const decision = textField(formData, "decision", 40);
+  const reason = textField(formData, "reason", MAX_REASON_LENGTH);
+
+  if (!UUID_PATTERN.test(assessmentId)) return { ok: false, message: "The assessment identifier is invalid." };
+  if (!isAssessmentOverrideDecision(decision)) return { ok: false, message: "Select a valid assessment decision." };
+  if (!reason) return { ok: false, message: "A reason is required for an assessment override." };
+
+  try {
+    const { data, error } = await createSupabasePrivilegedServerClient().rpc("create_assessment_override", {
+      p_assessment_id: assessmentId,
+      p_decision: decision,
+      p_reason: reason,
+      p_actor_id: profile.id,
+    });
+    if (error) return { ok: false, message: "We could not save the assessment override." };
+    const result = validateAssessmentOverrideResponse(data, assessmentId, decision, reason, profile.id);
+    revalidatePath(`/dashboard/applications/${result.applicationId}`);
+    return { ok: true, message: "Assessment override saved." };
+  } catch {
+    return { ok: false, message: "We could not save the assessment override." };
   }
 }

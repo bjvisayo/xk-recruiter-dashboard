@@ -6,6 +6,8 @@ import { SignInForm } from "./sign-in-form";
 
 type SignInPageProps = { searchParams: Promise<{ error?: string }> };
 
+export const instant = false;
+
 export default async function SignInPage({ searchParams }: SignInPageProps) {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();

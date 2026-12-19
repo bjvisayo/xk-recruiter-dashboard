@@ -1,4 +1,6 @@
 import { AppShell } from "@/components/shell/app-shell";
+export const instant = false;
+
 import { JobFilters } from "@/components/jobs/job-filters";
 import { JobList } from "@/components/jobs/job-list";
 import { JobPagination } from "@/components/jobs/job-pagination";
@@ -18,8 +20,12 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
   const search = typeof params.search === "string" ? params.search.trim().slice(0, 200) : "";
   const status = statuses.includes(params.status as JobStatus) ? params.status as JobStatus : null;
   const page = parsePage(params.page);
+  const returnParams = new URLSearchParams();
+  if (search) returnParams.set("search", search);
+  if (status) returnParams.set("status", status);
+  if (page > 1) returnParams.set("page", String(page));
   const jobs = await listDashboardJobs(profile, { status, search: search || null, limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE });
   const hasNext = jobs.length > PAGE_SIZE;
-  return <AppShell profile={profile}><section aria-labelledby="jobs-heading" className="mx-auto max-w-7xl"><div className="mb-8 flex flex-col gap-3 border-b border-border pb-8"><p className="text-sm font-semibold text-brand-coral">Recruitment workspace</p><h1 id="jobs-heading" className="text-3xl font-semibold tracking-tight text-brand-navy sm:text-4xl">Jobs</h1><p className="max-w-2xl text-base leading-7 text-muted-foreground">Review active and historical job openings and their scoped application activity.</p></div><JobFilters search={search} status={status} /><div className="mt-6"><JobList jobs={jobs.slice(0, PAGE_SIZE)} /></div><JobPagination page={page} search={search} status={status} hasNext={hasNext} /></section></AppShell>;
+  return <AppShell profile={profile}><section aria-labelledby="jobs-heading" className="mx-auto max-w-7xl"><div className="mb-8 flex flex-col gap-3 border-b border-border pb-8"><p className="text-sm font-semibold text-brand-coral">Recruitment workspace</p><h1 id="jobs-heading" className="text-3xl font-semibold tracking-tight text-brand-navy sm:text-4xl">Jobs</h1><p className="max-w-2xl text-base leading-7 text-muted-foreground">Review active and historical job openings and their scoped application activity.</p></div><JobFilters search={search} status={status} /><div className="mt-6"><JobList jobs={jobs.slice(0, PAGE_SIZE)} returnQuery={returnParams.toString()} /></div><JobPagination page={page} search={search} status={status} hasNext={hasNext} /></section></AppShell>;
 }
 
