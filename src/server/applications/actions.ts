@@ -101,8 +101,10 @@ export async function createAssessmentOverride(
   const assessmentId = textField(formData, "assessmentId", 100);
   const decision = textField(formData, "decision", 40);
   const reason = textField(formData, "reason", MAX_REASON_LENGTH);
+  const requestKey = textField(formData, "requestKey", 100);
 
   if (!UUID_PATTERN.test(assessmentId)) return { ok: false, message: "The assessment identifier is invalid." };
+  if (!UUID_PATTERN.test(requestKey)) return { ok: false, message: "The assessment request identifier is invalid." };
   if (!isAssessmentOverrideDecision(decision)) return { ok: false, message: "Select a valid assessment decision." };
   if (!reason) return { ok: false, message: "A reason is required for an assessment override." };
 
@@ -112,11 +114,12 @@ export async function createAssessmentOverride(
       p_decision: decision,
       p_reason: reason,
       p_actor_id: profile.id,
+      p_idempotency_key: requestKey,
     });
     if (error) return { ok: false, message: "We could not save the assessment override." };
     const result = validateAssessmentOverrideResponse(data, assessmentId, decision, reason, profile.id);
     revalidatePath(`/dashboard/applications/${result.applicationId}`);
-    return { ok: true, message: "Assessment override saved." };
+    return { ok: true, message: "Assessment override saved. Retrying this submission is safe." };
   } catch {
     return { ok: false, message: "We could not save the assessment override." };
   }

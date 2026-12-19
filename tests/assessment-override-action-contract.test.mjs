@@ -16,6 +16,7 @@ test("override action reads only the approved fields and validates them", () => 
   assert.match(actionBody, /textField\(formData, "assessmentId"/);
   assert.match(actionBody, /textField\(formData, "decision"/);
   assert.match(actionBody, /textField\(formData, "reason"/);
+  assert.match(actionBody, /textField\(formData, "requestKey"/);
   assert.doesNotMatch(actionBody, /formData\.get\(/);
   assert.match(actionBody, /UUID_PATTERN\.test\(assessmentId\)/);
   assert.match(actionBody, /isAssessmentOverrideDecision\(decision\)/);
@@ -26,7 +27,7 @@ test("override action reads only the approved fields and validates them", () => 
 test("override action calls the verified RPC with the expected parameters", () => {
   const actionBody = action.slice(action.indexOf("export async function createAssessmentOverride"));
   assert.match(actionBody, /rpc\("create_assessment_override"/);
-  for (const parameter of ["p_assessment_id: assessmentId", "p_decision: decision", "p_reason: reason", "p_actor_id: profile.id"]) assert.match(actionBody, new RegExp(parameter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  for (const parameter of ["p_assessment_id: assessmentId", "p_decision: decision", "p_reason: reason", "p_actor_id: profile.id", "p_idempotency_key: requestKey"]) assert.match(actionBody, new RegExp(parameter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.doesNotMatch(actionBody, /change_application_status|persist_assessment_result|transition_assessment/);
 });
 
