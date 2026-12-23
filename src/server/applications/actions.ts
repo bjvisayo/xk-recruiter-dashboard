@@ -16,6 +16,11 @@ export type AssessmentOverrideActionState = {
   message: string | null;
 };
 
+export type ApplicationDeletionActionState = {
+  ok: boolean;
+  message: string | null;
+};
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_REASON_LENGTH = 1000;
 const requiredReasonStatuses: readonly ApplicationStatus[] = ["rejected", "withdrawn", "on_hold"];
@@ -123,4 +128,67 @@ export async function createAssessmentOverride(
   } catch {
     return { ok: false, message: "We could not save the assessment override." };
   }
+}
+
+export async function requestApplicationDeletion(
+  _previousState: ApplicationDeletionActionState,
+  formData: FormData,
+): Promise<ApplicationDeletionActionState> {
+  const { profile } = await requireActiveProfile();
+  const applicationId = textField(formData, "applicationId", 100);
+  const reason = textField(formData, "reason", 2000);
+  const requestKey = textField(formData, "requestKey", 100);
+  if (!UUID_PATTERN.test(applicationId)) return { ok: false, message: "The application identifier is invalid." };
+  if (!UUID_PATTERN.test(requestKey)) return { ok: false, message: "The request identifier is invalid." };
+  if (!reason) return { ok: false, message: "A deletion reason is required." };
+  try {
+    const { error } = await createSupabasePrivilegedServerClient().rpc("request_application_deletion", {
+      p_application_id: applicationId, p_requester_profile_id: profile.id, p_reason: reason, p_request_idempotency_key: requestKey,
+    });
+    if (error) return { ok: false, message: "We could not submit the deletion request." };
+    revalidatePath(`/dashboard/applications/${applicationId}`);
+    revalidatePath("/dashboard/applications");
+    revalidatePath("/dashboard/admin/deletions");
+    return { ok: true, message: "Deletion request submitted for independent administrator approval." };
+  } catch { return { ok: false, message: "We could not submit the deletion request." }; }
+}
+
+export async function decideApplicationDeletion(
+  _previousState: ApplicationDeletionActionState,
+  formData: FormData,
+): Promise<ApplicationDeletionActionState> {
+  const { profile } = await requireActiveProfile();
+  if (profile.role !== "admin") return { ok: false, message: "Only administrators may decide deletion requests." };
+  const requestId = textField(formData, "requestId", 100);
+  const decision = textField(formData, "decision", 20);
+  const reason = textField(formData, "reason", 2000);
+  if (!UUID_PATTERN.test(requestId) || !["approved", "rejected"].includes(decision)) return { ok: false, message: "The deletion decision is invalid." };
+  if (decision === "rejected" && !reason) return { ok: false, message: "A rejection reason is required." };
+  try {
+    const { error } = await createSupabasePrivilegedServerClient().rpc("decide_application_deletion", {
+      p_request_id: requestId, p_admin_profile_id: profile.id, p_decision: decision, p_reason: reason || null,
+    });
+    if (error) return { ok: false, message: "We could not record the deletion decision." };
+    revalidatePath("/dashboard/admin/deletions");
+    revalidatePath("/dashboard/applications");
+    return { ok: true, message: decision === "approved" ? "Deletion approved. The trusted executor will process it." : "Deletion request rejected." };
+  } catch { return { ok: false, message: "We could not record the deletion decision." }; }
+}
+
+export async function cancelApplicationDeletion(
+  _previousState: ApplicationDeletionActionState,
+  formData: FormData,
+): Promise<ApplicationDeletionActionState> {
+  const { profile } = await requireActiveProfile();
+  const requestId = textField(formData, "requestId", 100);
+  const reason = textField(formData, "reason", 2000);
+  if (!UUID_PATTERN.test(requestId) || !reason) return { ok: false, message: "A valid request and cancellation reason are required." };
+  try {
+    const { error } = await createSupabasePrivilegedServerClient().rpc("cancel_application_deletion", {
+      p_request_id: requestId, p_actor_profile_id: profile.id, p_reason: reason,
+    });
+    if (error) return { ok: false, message: "We could not cancel the deletion request." };
+    revalidatePath("/dashboard/admin/deletions");
+    return { ok: true, message: "Deletion request cancelled." };
+  } catch { return { ok: false, message: "We could not cancel the deletion request." }; }
 }
