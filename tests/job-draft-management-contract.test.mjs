@@ -33,6 +33,26 @@ test("job actions require an active admin and never accept an actor from form da
   assert.match(actions, /update_job_draft_version/);
 });
 
+test("job creation logs structured RPC diagnostics without returning raw errors", () => {
+  assert.match(actions, /console\.error\("Job creation RPC failed", \{/);
+  assert.match(actions, /operation: "create_job_with_draft"/);
+  assert.match(actions, /message: error\.message/);
+  assert.match(actions, /code: error\.code/);
+  assert.match(actions, /details: error\.details/);
+  assert.match(actions, /hint: error\.hint/);
+  assert.match(actions, /return \{ ok: false, message: JOB_ERROR \};/);
+  assert.doesNotMatch(actions, /message: error\.message[\s\S]{0,200}return \{ ok: false, message: error\.message/);
+});
+
+test("job editor snapshots scalar values and restores them after failed actions", () => {
+  assert.match(editor, /submittedScalarValues = useRef<Record<string, string> \| null>\(null\)/);
+  assert.match(editor, /new FormData\(form\)/);
+  assert.match(editor, /if \(!state\.ok && state\.message && submittedScalarValues\.current\)/);
+  assert.match(editor, /form\.elements\.namedItem\(name\)/);
+  assert.match(editor, /criteria.*value=\{JSON\.stringify\(criteria\)\}/s);
+  assert.match(editor, /questions.*value=\{JSON\.stringify\(questions\)\}/s);
+});
+
 test("job UI exposes admin-only creation, draft editing, and published-version cloning", () => {
   assert.match(createPage, /requireAdmin\(\)/);
   assert.match(createPage, /JobEditorForm/);

@@ -174,10 +174,18 @@ export async function createJob(
   formData: FormData,
 ): Promise<JobActionState> {
   const { profile } = await requireAdmin();
+  let payload: ReturnType<typeof parseDraftPayload>;
+  let recruiterId: string;
+
   try {
-    const payload = parseDraftPayload(formData);
-    const recruiterId = textField(formData, "defaultRecruiterId", 100);
+    payload = parseDraftPayload(formData);
+    recruiterId = textField(formData, "defaultRecruiterId", 100);
     if (recruiterId && !UUID_PATTERN.test(recruiterId)) return { ok: false, message: "The default recruiter identifier is invalid." };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error && error.message !== JOB_ERROR ? error.message : JOB_ERROR };
+  }
+
+  try {
     const { data, error } = await createSupabasePrivilegedServerClient().rpc("create_job_with_draft", {
       p_actor_profile_id: profile.id,
       p_title: payload.title,
@@ -195,13 +203,26 @@ export async function createJob(
       p_criteria: payload.criteria,
       p_questions: payload.questions,
     });
-    if (error) return { ok: false, message: JOB_ERROR };
+    if (error) {
+      console.error("Job creation RPC failed", {
+        operation: "create_job_with_draft",
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+      });
+      return { ok: false, message: JOB_ERROR };
+    }
     const result = validateRpcResult(data);
     revalidatePath("/dashboard/jobs");
     revalidatePath(`/dashboard/jobs/${result.jobId}`);
     return { ok: true, message: "Job draft created.", ...result };
   } catch (error) {
-    return { ok: false, message: error instanceof Error && error.message !== JOB_ERROR ? error.message : JOB_ERROR };
+    console.error("Unexpected job creation failure", {
+      operation: "create_job_with_draft",
+      error: error instanceof Error ? { name: error.name, message: error.message } : { type: typeof error },
+    });
+    return { ok: false, message: JOB_ERROR };
   }
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -35,11 +35,24 @@ export function JobEditorForm({ initial }: { initial: JobEditorInitial }) {
   const router = useRouter();
   const action = initial.mode === "create" ? createJob : updateJobDraftVersion;
   const [state, formAction, pending] = useActionState(action, emptyState);
+  const formRef = useRef<HTMLFormElement>(null);
+  const submittedScalarValues = useRef<Record<string, string> | null>(null);
   const [criteria, setCriteria] = useState(() => initial.version.criteria.map(toCriterion));
   const [questions, setQuestions] = useState(() => initial.version.questions.map(toQuestion));
 
   useEffect(() => {
     if (state.ok && state.jobId) router.push(`/dashboard/jobs/${state.jobId}`);
+    if (!state.ok && state.message && submittedScalarValues.current) {
+      const form = formRef.current;
+      if (form) {
+        for (const [name, value] of Object.entries(submittedScalarValues.current)) {
+          const control = form.elements.namedItem(name);
+          if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement || control instanceof HTMLSelectElement) {
+            control.value = value;
+          }
+        }
+      }
+    }
   }, [router, state]);
 
   function updateCriterion(id: string, field: keyof EditorCriterion, value: string | boolean) {
@@ -50,7 +63,11 @@ export function JobEditorForm({ initial }: { initial: JobEditorInitial }) {
     setQuestions((items) => items.map((item) => item.id === id ? { ...item, [field]: value } : item));
   }
 
-  return <form action={formAction} className="space-y-8">
+  return <form ref={formRef} action={formAction} onSubmit={(event) => {
+    const form = event.currentTarget;
+    const names = ["defaultRecruiterId", "title", "department", "location", "employmentType", "description", "responsibilities", "requirements", "assessmentInstructions", "thresholdShortlistMin", "thresholdMaybeMin", "minEvidenceCoveragePercent", "changeSummary"];
+    submittedScalarValues.current = Object.fromEntries(names.map((name) => [name, String(new FormData(form).get(name) ?? "")]));
+  }} className="space-y-8">
     {initial.jobId && <input type="hidden" name="jobId" value={initial.jobId} />}
     {initial.versionId && <input type="hidden" name="versionId" value={initial.versionId} />}
     {initial.mode === "create" && <label className="block text-sm font-medium text-foreground">Default recruiter<select name="defaultRecruiterId" defaultValue={initial.defaultRecruiterId ?? ""} className="mt-2 flex h-10 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-foreground sm:max-w-md"><option value="">Unassigned</option>{initial.recruiters.map((recruiter) => <option key={recruiter.id} value={recruiter.id}>{recruiter.full_name} — {recruiter.email}</option>)}</select><span className="mt-1 block text-xs text-muted-foreground">This job default is separate from application assignment.</span></label>}
