@@ -271,13 +271,26 @@ export async function updateJobDraftVersion(
       p_criteria: payload.criteria,
       p_questions: payload.questions,
     });
-    if (error) return { ok: false, message: JOB_ERROR };
+    if (error) {
+      console.error("Job draft update RPC failed", {
+        operation: "update_job_draft_version",
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+      });
+      return { ok: false, message: JOB_ERROR };
+    }
     const result = validateRpcResult(data);
     revalidatePath(`/dashboard/jobs/${result.jobId}`);
     revalidatePath(`/dashboard/jobs/${result.jobId}/edit`);
     revalidatePath("/dashboard/jobs");
     return { ok: true, message: "Job draft saved.", ...result };
   } catch (error) {
+    console.error("Unexpected job draft update failure", {
+      operation: "update_job_draft_version",
+      error: error instanceof Error ? { name: error.name, message: error.message } : { name: "UnknownError", message: "Non-Error exception" },
+    });
     return { ok: false, message: error instanceof Error && error.message !== JOB_ERROR ? error.message : JOB_ERROR };
   }
 }
