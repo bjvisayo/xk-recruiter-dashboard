@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/server";
 import { createSupabasePrivilegedServerClient } from "@/lib/supabase/privileged-server";
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const JOB_ERROR = "We could not save the job draft.";
 const questionTypes = ["short_text", "long_text", "dropdown", "yes_no"] as const;
 type QuestionType = (typeof questionTypes)[number];

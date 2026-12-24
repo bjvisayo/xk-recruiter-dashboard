@@ -44,6 +44,17 @@ test("job creation logs structured RPC diagnostics without returning raw errors"
   assert.doesNotMatch(actions, /message: error\.message[\s\S]{0,200}return \{ ok: false, message: error\.message/);
 });
 
+test("job creation validates canonical recruiter UUIDs and preserves null assignment", () => {
+  assert.ok(actions.includes("const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;"));
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  assert.match("04b1c1c0-c149-43f2-9457-18ef3763b4ee", uuidPattern);
+  assert.match("f617548c-98fc-4ce9-a3a0-b09d3bbeea92", uuidPattern);
+  assert.doesNotMatch("04b1c1c0-c149-43f2-9457-18ef3763b4e", uuidPattern);
+  assert.doesNotMatch("not-a-uuid", uuidPattern);
+  assert.match(actions, /if \(recruiterId && !UUID_PATTERN\.test\(recruiterId\)\)/);
+  assert.match(actions, /p_default_recruiter_id: recruiterId \|\| null/);
+});
+
 test("job editor snapshots scalar values and restores them after failed actions", () => {
   assert.match(editor, /submittedScalarValues = useRef<Record<string, string> \| null>\(null\)/);
   assert.match(editor, /new FormData\(form\)/);
