@@ -247,6 +247,7 @@ export async function createJobDraftVersion(
       return { ok: false, message: "We could not create a new job draft version." };
     }
     const result = validateRpcResult(data);
+    revalidatePath("/dashboard/jobs");
     revalidatePath(`/dashboard/jobs/${jobId}`);
     return { ok: true, message: "Draft version created.", ...result };
   } catch (error) {

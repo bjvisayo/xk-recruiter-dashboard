@@ -6,6 +6,7 @@ const actions = await readFile("src/server/jobs/actions.ts", "utf8");
 const detailPage = await readFile("src/app/dashboard/jobs/[jobId]/page.tsx", "utf8");
 const drafts = await readFile("src/components/jobs/job-draft-versions.tsx", "utf8");
 const publishButton = await readFile("src/components/jobs/publish-job-version-button.tsx", "utf8");
+const versionDetails = await readFile("src/components/jobs/job-version-details.tsx", "utf8");
 
 test("publishing action is admin-only, derives actor identity, and uses the privileged RPC", () => {
   assert.match(actions, /export async function publishJobVersion/);
@@ -38,4 +39,11 @@ test("publishing preserves immutable-version messaging and successful current-ve
   assert.match(publishButton, /Published versions are immutable/);
   assert.match(actions, /Job draft published\./);
   assert.match(detailPage, /JobVersionDetails version=\{job\.current_job_version\}/);
+});
+
+test("published and draft version cards render their own titles and remain separate", () => {
+  assert.match(versionDetails, /\{version\.title\}/);
+  assert.match(detailPage, /JobVersionDetails version=\{job\.current_job_version\}/);
+  assert.match(drafts, /heading=\{`Draft version \$\{version\.version_number\}`\}/);
+  assert.match(detailPage, /job\.draft_versions/);
 });

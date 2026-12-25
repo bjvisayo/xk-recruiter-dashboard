@@ -27,5 +27,6 @@ test("saved draft editor does not redirect again when reopened from job details"
   assert.match(editor, /const handledSuccess = useRef\(false\)/);
   assert.match(editor, /if \(state\.ok && state\.jobId && !handledSuccess\.current\)/);
   assert.match(editor, /handledSuccess\.current = true/);
-  assert.match(editor, /router\.push\(`\/dashboard\/jobs\/\$\{state\.jobId\}`\)/);
+  assert.match(editor, /router\.replace\(`\/dashboard\/jobs\/\$\{state\.jobId\}`\)/);
+  assert.doesNotMatch(editor, /router\.push\(`\/dashboard\/jobs\/\$\{state\.jobId\}`\)/);
 });

@@ -35,6 +35,13 @@ test("job detail provides a safe filtered back link", () => {
   assert.match(detail, /for \(const key of \["search", "status", "page"\]/);
 });
 
+test("published detail selection remains separate from draft versions", () => {
+  assert.match(detail, /job\.current_job_version \?/);
+  assert.match(detail, /JobVersionDetails version=\{job\.current_job_version\}/);
+  assert.match(detail, /JobDraftVersions jobId=\{job\.job_id\}/);
+  assert.doesNotMatch(detail, /version_number.*sort|sort.*version_number/);
+});
+
 test("job row clicks do not consume future interactive descendants", () => {
   assert.match(list, /isInteractiveTarget/);
   assert.match(list, /interactiveTarget !== null && interactiveTarget !== currentTarget/);

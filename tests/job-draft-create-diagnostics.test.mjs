@@ -27,6 +27,7 @@ test("draft version creation authorization, RPC arguments, and success behavior 
   assert.match(createAction, /rpc\("create_job_draft_version", \{/);
   assert.match(createAction, /p_actor_profile_id: profile\.id/);
   assert.match(createAction, /p_job_id: jobId/);
+  assert.ok(createAction.includes('revalidatePath("/dashboard/jobs")'));
   assert.ok(createAction.includes("revalidatePath(`/dashboard/jobs/${jobId}`)"));
   assert.match(createAction, /return \{ ok: true, message: "Draft version created\."/);
 });

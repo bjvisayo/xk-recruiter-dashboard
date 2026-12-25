@@ -44,7 +44,7 @@ export function JobEditorForm({ initial }: { initial: JobEditorInitial }) {
   useEffect(() => {
     if (state.ok && state.jobId && !handledSuccess.current) {
       handledSuccess.current = true;
-      router.push(`/dashboard/jobs/${state.jobId}`);
+      router.replace(`/dashboard/jobs/${state.jobId}`);
     }
     if (!state.ok && state.message && submittedScalarValues.current) {
       const form = formRef.current;
