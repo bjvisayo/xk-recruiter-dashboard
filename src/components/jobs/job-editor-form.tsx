@@ -37,11 +37,15 @@ export function JobEditorForm({ initial }: { initial: JobEditorInitial }) {
   const [state, formAction, pending] = useActionState(action, emptyState);
   const formRef = useRef<HTMLFormElement>(null);
   const submittedScalarValues = useRef<Record<string, string> | null>(null);
+  const handledSuccess = useRef(false);
   const [criteria, setCriteria] = useState(() => initial.version.criteria.map(toCriterion));
   const [questions, setQuestions] = useState(() => initial.version.questions.map(toQuestion));
 
   useEffect(() => {
-    if (state.ok && state.jobId) router.push(`/dashboard/jobs/${state.jobId}`);
+    if (state.ok && state.jobId && !handledSuccess.current) {
+      handledSuccess.current = true;
+      router.push(`/dashboard/jobs/${state.jobId}`);
+    }
     if (!state.ok && state.message && submittedScalarValues.current) {
       const form = formRef.current;
       if (form) {

@@ -4,6 +4,7 @@ import test from "node:test";
 
 const editPage = await readFile("src/app/dashboard/jobs/[jobId]/edit/page.tsx", "utf8");
 const draftVersions = await readFile("src/components/jobs/job-draft-versions.tsx", "utf8");
+const editor = await readFile("src/components/jobs/job-editor-form.tsx", "utf8");
 
 const uuidPatternSource = editPage.match(/const UUID_PATTERN = (\/.*\/i);/)?.[1];
 assert.ok(uuidPatternSource, "edit page must declare UUID_PATTERN");
@@ -20,4 +21,11 @@ test("draft edit navigation keeps the job ID in the path and version ID in the q
   assert.match(editPage, /const \{ jobId \} = await params/);
   assert.match(editPage, /query\.versionId/);
   assert.match(draftVersions, /href=\{`\/dashboard\/jobs\/\$\{jobId\}\/edit\?versionId=\$\{version\.id\}`\}/);
+});
+
+test("saved draft editor does not redirect again when reopened from job details", () => {
+  assert.match(editor, /const handledSuccess = useRef\(false\)/);
+  assert.match(editor, /if \(state\.ok && state\.jobId && !handledSuccess\.current\)/);
+  assert.match(editor, /handledSuccess\.current = true/);
+  assert.match(editor, /router\.push\(`\/dashboard\/jobs\/\$\{state\.jobId\}`\)/);
 });

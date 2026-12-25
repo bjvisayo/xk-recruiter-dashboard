@@ -393,12 +393,12 @@ BEGIN
     RAISE EXCEPTION 'Draft editing is not allowed for closed or archived jobs' USING ERRCODE = '55000';
   END IF;
 
-  SELECT version_number
+  SELECT draft_version.version_number
     INTO v_version_number
-  FROM public.job_versions
-  WHERE id = p_job_version_id
-    AND job_id = v_job_id
-    AND published_at IS NULL
+  FROM public.job_versions AS draft_version
+  WHERE draft_version.id = p_job_version_id
+    AND draft_version.job_id = v_job_id
+    AND draft_version.published_at IS NULL
   FOR UPDATE;
 
   IF NOT FOUND THEN

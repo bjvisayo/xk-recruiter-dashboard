@@ -96,6 +96,20 @@ test("job draft updates reject closed and archived parent jobs", () => {
   assert.match(cloneFunction, /IF v_job\.status IN \('closed', 'archived'\) THEN/);
 });
 
+test("job draft update qualifies the version_number column reference", () => {
+  const updateStart = migration.indexOf("CREATE OR REPLACE FUNCTION public.update_job_draft_version");
+  const updateEnd = migration.indexOf("REVOKE ALL ON FUNCTION public.validate_job_draft_payload", updateStart);
+  assert.ok(updateStart >= 0);
+  assert.ok(updateEnd > updateStart);
+  const updateFunction = migration.slice(updateStart, updateEnd);
+  assert.match(updateFunction, /SELECT draft_version\.version_number\s+INTO v_version_number/);
+  assert.match(updateFunction, /FROM public\.job_versions AS draft_version/);
+  assert.match(updateFunction, /WHERE draft_version\.id = p_job_version_id/);
+  assert.match(updateFunction, /AND draft_version\.job_id = v_job_id/);
+  assert.match(updateFunction, /AND draft_version\.published_at IS NULL/);
+  assert.doesNotMatch(updateFunction, /SELECT\s+version_number\s+INTO v_version_number/);
+});
+
 test("server validation does not coerce blank criterion or question numbers to zero", () => {
   assert.match(actions, /function requiredNonNegativeNumber/);
   assert.match(actions, /function requiredSortOrder/);
