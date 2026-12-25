@@ -7,6 +7,7 @@ import { createSupabasePrivilegedServerClient } from "@/lib/supabase/privileged-
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const JOB_ERROR = "We could not save the job draft.";
+const PUBLISH_ERROR = "We could not publish this job draft.";
 const questionTypes = ["short_text", "long_text", "dropdown", "yes_no"] as const;
 type QuestionType = (typeof questionTypes)[number];
 
@@ -235,11 +236,24 @@ export async function createJobDraftVersion(
   if (!UUID_PATTERN.test(jobId)) return { ok: false, message: "The job identifier is invalid." };
   try {
     const { data, error } = await createSupabasePrivilegedServerClient().rpc("create_job_draft_version", { p_actor_profile_id: profile.id, p_job_id: jobId });
-    if (error) return { ok: false, message: "We could not create a new job draft version." };
+    if (error) {
+      console.error("Job draft version creation RPC failed", {
+        operation: "create_job_draft_version",
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+      });
+      return { ok: false, message: "We could not create a new job draft version." };
+    }
     const result = validateRpcResult(data);
     revalidatePath(`/dashboard/jobs/${jobId}`);
     return { ok: true, message: "Draft version created.", ...result };
-  } catch {
+  } catch (error) {
+    console.error("Unexpected job draft version creation failure", {
+      operation: "create_job_draft_version",
+      error: error instanceof Error ? { name: error.name, message: error.message } : { name: "UnknownError", message: "Non-Error exception" },
+    });
     return { ok: false, message: "We could not create a new job draft version." };
   }
 }
@@ -292,5 +306,38 @@ export async function updateJobDraftVersion(
       error: error instanceof Error ? { name: error.name, message: error.message } : { name: "UnknownError", message: "Non-Error exception" },
     });
     return { ok: false, message: error instanceof Error && error.message !== JOB_ERROR ? error.message : JOB_ERROR };
+  }
+}
+
+export async function publishJobVersion(
+  _previousState: JobActionState,
+  formData: FormData,
+): Promise<JobActionState> {
+  const { profile } = await requireAdmin();
+  const jobId = textField(formData, "jobId", 100);
+  const versionId = textField(formData, "versionId", 100);
+
+  if (!UUID_PATTERN.test(jobId)) return { ok: false, message: "The job identifier is invalid." };
+  if (!UUID_PATTERN.test(versionId)) return { ok: false, message: "The draft version identifier is invalid." };
+
+  try {
+    const { data, error } = await createSupabasePrivilegedServerClient().rpc("publish_job_version", {
+      p_job_version_id: versionId,
+      p_actor_profile_id: profile.id,
+    });
+    if (error) {
+      console.error("Job version publication RPC failed", { operation: "publish_job_version", jobId, versionId, message: error.message, code: error.code, details: error.details, hint: error.hint });
+      return { ok: false, message: PUBLISH_ERROR };
+    }
+    if (typeof data !== "string" || data.toLowerCase() !== versionId.toLowerCase()) {
+      console.error("Job version publication RPC returned an invalid result", { operation: "publish_job_version", jobId, versionId, resultType: typeof data });
+      return { ok: false, message: PUBLISH_ERROR };
+    }
+    revalidatePath("/dashboard/jobs");
+    revalidatePath(`/dashboard/jobs/${jobId}`);
+    return { ok: true, message: "Job draft published.", jobId, versionId };
+  } catch (error) {
+    console.error("Unexpected job version publication failure", { operation: "publish_job_version", jobId, versionId, error: error instanceof Error ? { name: error.name, message: error.message } : { type: typeof error } });
+    return { ok: false, message: PUBLISH_ERROR };
   }
 }
