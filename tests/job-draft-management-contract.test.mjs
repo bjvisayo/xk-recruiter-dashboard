@@ -17,7 +17,7 @@ test("job draft migration provides atomic create, clone, and draft update contra
   assert.match(migration, /PERFORM public\.require_active_job_admin\(p_actor_profile_id\)/g);
   assert.match(migration, /published_at IS NULL/);
   assert.match(foundationJobMigration, /Published job versions cannot be updated/);
-  assert.match(migration, /SELECT COALESCE\(MAX\(version_number\), 0\) \+ 1/);
+  assert.match(migration, /SELECT COALESCE\(MAX\(version_rows\.version_number\), 0\) \+ 1/);
   assert.match(migration, /FOR UPDATE/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.create_job_with_draft/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.create_job_draft_version/);

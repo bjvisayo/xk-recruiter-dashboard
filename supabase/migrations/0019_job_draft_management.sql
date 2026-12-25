@@ -298,20 +298,20 @@ BEGIN
   END IF;
 
   SELECT * INTO v_source
-  FROM public.job_versions
-  WHERE id = v_job.current_job_version_id
-    AND job_id = p_job_id
-    AND published_at IS NOT NULL
+  FROM public.job_versions AS source_version
+  WHERE source_version.id = v_job.current_job_version_id
+    AND source_version.job_id = p_job_id
+    AND source_version.published_at IS NOT NULL
   FOR UPDATE;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'The job does not have a valid current published version' USING ERRCODE = '55000';
   END IF;
 
-  SELECT COALESCE(MAX(version_number), 0) + 1
+  SELECT COALESCE(MAX(version_rows.version_number), 0) + 1
     INTO v_next_version
-  FROM public.job_versions
-  WHERE job_id = p_job_id;
+  FROM public.job_versions AS version_rows
+  WHERE version_rows.job_id = p_job_id;
 
   INSERT INTO public.job_versions (
     job_id, version_number, title, department, location, employment_type,
